@@ -283,4 +283,44 @@ class ProcurementFlowTest extends TestCase
             ->assertForbidden()
             ->assertJsonPath('code', 'SOD_VIOLATION');
     }
+
+    public function test_all_module_endpoints_work_with_real_bearer_token(): void
+    {
+        // Unauthenticated API access must return 401 JSON, never 500
+        $this->getJson('/api/v1/rfqs')->assertStatus(401);
+
+        $login = $this->postJson('/api/v1/auth/login', [
+            'email' => 'admin@bumn-eproc.id',
+            'password' => 'BumnProc#2026!',
+        ])->assertOk();
+
+        $token = $login->json('access_token');
+        $headers = ['Authorization' => 'Bearer '.$token];
+
+        $endpoints = [
+            '/api/v1/auth/me',
+            '/api/v1/dashboard/summary',
+            '/api/v1/rfqs',
+            '/api/v1/fpbjs',
+            '/api/v1/purchase-requisitions',
+            '/api/v1/purchase-orders',
+            '/api/v1/goods-receipts',
+            '/api/v1/invoices',
+            '/api/v1/master/coas',
+            '/api/v1/master/budgets',
+            '/api/v1/master/vendors',
+            '/api/v1/master/catalog-items',
+            '/api/v1/audit-logs',
+        ];
+
+        foreach ($endpoints as $ep) {
+            $this->withHeaders($headers)->getJson($ep)->assertOk();
+        }
+
+        // Verify 100 catalog items are seeded
+        $this->withHeaders($headers)
+            ->getJson('/api/v1/master/catalog-items')
+            ->assertOk()
+            ->assertJsonCount(100, 'data');
+    }
 }
