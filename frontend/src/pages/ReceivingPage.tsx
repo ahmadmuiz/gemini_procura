@@ -16,6 +16,7 @@ export function ReceivingPage({
   onCreateInvoiceFromReceipt,
 }: ReceivingPageProps) {
   const [receipts, setReceipts] = useState<any[]>([]);
+  const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [activePos, setActivePos] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
@@ -186,11 +187,27 @@ export function ReceivingPage({
         </button>
       </div>
 
+      <div className="flex-row">
+        {['ALL', 'PENDING_INSPECTION', 'INSPECTION_PASSED', 'PARTIALLY_ACCEPTED', 'REJECTED'].map((st) => {
+          const count = st === 'ALL' ? receipts.length : receipts.filter((g) => g.inspection_status === st).length;
+          return (
+            <button
+              key={st}
+              type="button"
+              className={`btn btn-sm ${statusFilter === st ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={() => setStatusFilter(st)}
+            >
+              {st} ({count})
+            </button>
+          );
+        })}
+      </div>
+
       {loading ? (
         <div className="card"><div className="card-body">Memuat data penerimaan...</div></div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          {receipts.map((gr) => (
+          {receipts.filter((g) => statusFilter === 'ALL' || g.inspection_status === statusFilter).map((gr) => (
             <div key={gr.id} className="card">
               <div className="card-header">
                 <div>

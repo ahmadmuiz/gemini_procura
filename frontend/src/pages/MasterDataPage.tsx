@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { Search } from 'lucide-react';
 import { apiRequest, type Budget, type CatalogItem, type ChartOfAccount, formatIDR, statusBadgeClass, type Vendor } from '../api/client';
 
 interface MasterDataPageProps {
@@ -6,12 +7,17 @@ interface MasterDataPageProps {
 }
 
 export function MasterDataPage({ notify }: MasterDataPageProps) {
-  const [subTab, setSubTab] = useState<'budgets' | 'coas' | 'vendors' | 'catalog'>('budgets');
+  const [subTab, setSubTab] = useState<'catalog' | 'budgets' | 'coas' | 'vendors'>('catalog');
   const [coas, setCoas] = useState<ChartOfAccount[]>([]);
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [catalog, setCatalog] = useState<CatalogItem[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // Search & Filter Controls
+  const [searchQuery, setSearchQuery] = useState('');
+  const [itemTypeFilter, setItemTypeFilter] = useState<'ALL' | 'GOODS' | 'SERVICE'>('ALL');
+  const [categoryFilter, setCategoryFilter] = useState('ALL');
 
   useEffect(() => {
     Promise.all([
@@ -30,17 +36,89 @@ export function MasterDataPage({ notify }: MasterDataPageProps) {
       .finally(() => setLoading(false));
   }, []);
 
+  const categories = useMemo(
+    () => ['ALL', ...Array.from(new Set(catalog.map((c) => c.category))).sort()],
+    [catalog]
+  );
+
+  const q = searchQuery.trim().toLowerCase();
+
+  const filteredCatalog = useMemo(() => {
+    return catalog.filter((it) => {
+      if (itemTypeFilter !== 'ALL' && it.item_type !== itemTypeFilter) return false;
+      if (categoryFilter !== 'ALL' && it.category !== categoryFilter) return false;
+      if (!q) return true;
+      return (
+        it.sku.toLowerCase().includes(q) ||
+        it.name.toLowerCase().includes(q) ||
+        it.category.toLowerCase().includes(q) ||
+        it.unit.toLowerCase().includes(q) ||
+        (it.specification || '').toLowerCase().includes(q) ||
+        (it.default_coa?.code || '').toLowerCase().includes(q)
+      );
+    });
+  }, [catalog, itemTypeFilter, categoryFilter, q]);
+
+  const filteredBudgets = useMemo(
+    () =>
+      budgets.filter(
+        (b) =>
+          !q ||
+          b.budget_code.toLowerCase().includes(q) ||
+          b.name.toLowerCase().includes(q) ||
+          b.department.toLowerCase().includes(q) ||
+          b.cost_center.toLowerCase().includes(q) ||
+          (b.coa?.code || '').toLowerCase().includes(q)
+      ),
+    [budgets, q]
+  );
+
+  const filteredCoas = useMemo(
+    () =>
+      coas.filter(
+        (c) =>
+          !q ||
+          c.code.toLowerCase().includes(q) ||
+          c.name.toLowerCase().includes(q) ||
+          c.oracle_gl_combination.toLowerCase().includes(q) ||
+          c.account_type.toLowerCase().includes(q)
+      ),
+    [coas, q]
+  );
+
+  const filteredVendors = useMemo(
+    () =>
+      vendors.filter(
+        (v) =>
+          !q ||
+          v.vendor_code.toLowerCase().includes(q) ||
+          v.name.toLowerCase().includes(q) ||
+          (v.npwp || '').toLowerCase().includes(q) ||
+          v.category.toLowerCase().includes(q)
+      ),
+    [vendors, q]
+  );
+
+  const goodsCount = catalog.filter((c) => c.item_type === 'GOODS').length;
+  const servicesCount = catalog.filter((c) => c.item_type === 'SERVICE').length;
+
   return (
     <>
       <div>
-        <h2 style={{ fontSize: 17, fontWeight: 800 }}>Master Data Pengadaan & Keuangan (COA, RKAP, DPT, Katalog)</h2>
-        <p className="muted">Referensi akun GL Oracle, pagu anggaran RKAP, Daftar Penyedia Terseleksi (DPT), dan katalog barang/jasa</p>
+        <h2 style={{ fontSize: 17, fontWeight: 800 }}>Master Data Pengadaan & Keuangan (COA, RKAP, DPT, 100+ Katalog)</h2>
+        <p className="muted">
+          Referensi {catalog.length} item barang & jasa ({goodsCount} Barang, {servicesCount} Jasa), {coas.length} akun COA Oracle GL,{' '}
+          {budgets.length} pos anggaran kegiatan RKAP, dan {vendors.length} vendor DPT
+        </p>
       </div>
 
       <div className="card">
         <div className="tabs-bar" style={{ padding: '0 16px' }}>
+          <button className={`tab-btn ${subTab === 'catalog' ? 'active' : ''}`} onClick={() => setSubTab('catalog')}>
+            Katalog Barang & Jasa ({catalog.length})
+          </button>
           <button className={`tab-btn ${subTab === 'budgets' ? 'active' : ''}`} onClick={() => setSubTab('budgets')}>
-            Anggaran / RKAP ({budgets.length})
+            Akun Kegiatan / RKAP ({budgets.length})
           </button>
           <button className={`tab-btn ${subTab === 'coas' ? 'active' : ''}`} onClick={() => setSubTab('coas')}>
             Chart of Accounts / COA ({coas.length})
@@ -48,21 +126,105 @@ export function MasterDataPage({ notify }: MasterDataPageProps) {
           <button className={`tab-btn ${subTab === 'vendors' ? 'active' : ''}`} onClick={() => setSubTab('vendors')}>
             Vendor DPT ({vendors.length})
           </button>
-          <button className={`tab-btn ${subTab === 'catalog' ? 'active' : ''}`} onClick={() => setSubTab('catalog')}>
-            Katalog Barang & Jasa ({catalog.length})
-          </button>
+        </div>
+
+        {/* Search & Filter Toolbar */}
+        <div className="card-header" style={{ background: 'var(--surface-subtle)' }}>
+          <div className="flex-row" style={{ flex: 1, minWidth: 240 }}>
+            <div style={{ position: 'relative', flex: 1, maxWidth: 380 }}>
+              <Search size={15} style={{ position: 'absolute', left: 11, top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
+              <input
+                className="form-input"
+                style={{ paddingLeft: 34 }}
+                placeholder="Cari SKU, nama barang/jasa, COA, kode RKAP, vendor..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+            </div>
+
+            {subTab === 'catalog' && (
+              <>
+                <select
+                  className="form-select"
+                  style={{ width: 'auto', minWidth: 150 }}
+                  value={itemTypeFilter}
+                  onChange={(e) => setItemTypeFilter(e.target.value as any)}
+                >
+                  <option value="ALL">Semua Tipe ({catalog.length})</option>
+                  <option value="GOODS">Master Barang ({goodsCount})</option>
+                  <option value="SERVICE">Master Jasa ({servicesCount})</option>
+                </select>
+
+                <select
+                  className="form-select"
+                  style={{ width: 'auto', minWidth: 190 }}
+                  value={categoryFilter}
+                  onChange={(e) => setCategoryFilter(e.target.value)}
+                >
+                  {categories.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat === 'ALL' ? 'Semua Kategori' : cat}
+                    </option>
+                  ))}
+                </select>
+              </>
+            )}
+          </div>
+          <div className="muted mono">
+            {subTab === 'catalog' && `Menampilkan ${filteredCatalog.length} dari ${catalog.length} item`}
+            {subTab === 'budgets' && `Menampilkan ${filteredBudgets.length} pos anggaran`}
+            {subTab === 'coas' && `Menampilkan ${filteredCoas.length} akun COA`}
+            {subTab === 'vendors' && `Menampilkan ${filteredVendors.length} vendor DPT`}
+          </div>
         </div>
 
         {loading ? (
           <div className="card-body">Memuat master data...</div>
         ) : (
           <div className="table-wrap">
+            {subTab === 'catalog' && (
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>SKU</th>
+                    <th>Tipe & Kategori</th>
+                    <th>Nama Barang / Jasa & Spesifikasi</th>
+                    <th>Satuan</th>
+                    <th>Default COA</th>
+                    <th className="text-right">Harga Acuan HPS</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredCatalog.map((it) => (
+                    <tr key={it.id}>
+                      <td className="mono" style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{it.sku}</td>
+                      <td>
+                        <span className={statusBadgeClass(it.item_type === 'GOODS' ? 'INFO' : 'ACTIVE')}>
+                          {it.item_type === 'GOODS' ? 'BARANG' : 'JASA'}
+                        </span>
+                        <div className="muted" style={{ marginTop: 3 }}>{it.category}</div>
+                      </td>
+                      <td>
+                        <div style={{ fontWeight: 600 }}>{it.name}</div>
+                        <div className="muted">{it.specification}</div>
+                      </td>
+                      <td className="mono">{it.unit}</td>
+                      <td className="mono">{it.default_coa?.code || '-'}</td>
+                      <td className="text-right num" style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
+                        {formatIDR(it.reference_price)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+
             {subTab === 'budgets' && (
               <table className="data-table">
                 <thead>
                   <tr>
                     <th>Kode RKAP & Cost Center</th>
-                    <th>Nama Pos Anggaran</th>
+                    <th>Nama Akun Kegiatan / Pos Anggaran</th>
                     <th>Akun COA</th>
                     <th className="text-right">Total Pagu</th>
                     <th className="text-right">Committed</th>
@@ -71,7 +233,7 @@ export function MasterDataPage({ notify }: MasterDataPageProps) {
                   </tr>
                 </thead>
                 <tbody>
-                  {budgets.map((b) => (
+                  {filteredBudgets.map((b) => (
                     <tr key={b.id}>
                       <td>
                         <div className="mono" style={{ fontWeight: 700 }}>{b.budget_code}</div>
@@ -104,7 +266,7 @@ export function MasterDataPage({ notify }: MasterDataPageProps) {
                   </tr>
                 </thead>
                 <tbody>
-                  {coas.map((c) => (
+                  {filteredCoas.map((c) => (
                     <tr key={c.id}>
                       <td className="mono" style={{ fontWeight: 700 }}>{c.code}</td>
                       <td style={{ fontWeight: 600 }}>{c.name}</td>
@@ -130,7 +292,7 @@ export function MasterDataPage({ notify }: MasterDataPageProps) {
                   </tr>
                 </thead>
                 <tbody>
-                  {vendors.map((v) => (
+                  {filteredVendors.map((v) => (
                     <tr key={v.id}>
                       <td>
                         <div className="mono" style={{ fontWeight: 700 }}>{v.vendor_code}</div>
@@ -153,36 +315,6 @@ export function MasterDataPage({ notify }: MasterDataPageProps) {
                         <div className="mono">{v.bank_account_number}</div>
                       </td>
                       <td className="text-right mono" style={{ fontWeight: 700 }}>★ {v.rating}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-
-            {subTab === 'catalog' && (
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>SKU</th>
-                    <th>Tipe</th>
-                    <th>Nama Item & Spesifikasi</th>
-                    <th>Default COA</th>
-                    <th className="text-right">Harga Acuan HPS</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {catalog.map((it) => (
-                    <tr key={it.id}>
-                      <td className="mono" style={{ fontWeight: 700 }}>{it.sku}</td>
-                      <td><span className="badge badge-neutral">{it.item_type}</span></td>
-                      <td>
-                        <div style={{ fontWeight: 600 }}>{it.name}</div>
-                        <div className="muted">{it.specification}</div>
-                      </td>
-                      <td className="mono">{it.default_coa?.code || '-'}</td>
-                      <td className="text-right num" style={{ fontWeight: 700 }}>
-                        {formatIDR(it.reference_price)} / {it.unit}
-                      </td>
                     </tr>
                   ))}
                 </tbody>

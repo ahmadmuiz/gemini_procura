@@ -9,6 +9,7 @@ interface RfqPageProps {
 
 export function RfqPage({ notify, onConvertToFpbj }: RfqPageProps) {
   const [rfqs, setRfqs] = useState<any[]>([]);
+  const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [catalog, setCatalog] = useState<CatalogItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -170,11 +171,27 @@ export function RfqPage({ notify, onConvertToFpbj }: RfqPageProps) {
         </button>
       </div>
 
+      <div className="flex-row">
+        {['ALL', 'PUBLISHED', 'EVALUATION', 'AWARDED', 'CONVERTED_TO_FPBJ'].map((st) => {
+          const count = st === 'ALL' ? rfqs.length : rfqs.filter((r) => r.status === st).length;
+          return (
+            <button
+              key={st}
+              type="button"
+              className={`btn btn-sm ${statusFilter === st ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={() => setStatusFilter(st)}
+            >
+              {st} ({count})
+            </button>
+          );
+        })}
+      </div>
+
       {loading ? (
         <div className="card"><div className="card-body">Memuat data RFQ...</div></div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          {rfqs.map((rfq) => (
+          {rfqs.filter((r) => statusFilter === 'ALL' || r.status === statusFilter).map((rfq) => (
             <div key={rfq.id} className="card">
               <div className="card-header">
                 <div>

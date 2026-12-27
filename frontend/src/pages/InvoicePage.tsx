@@ -10,6 +10,7 @@ interface InvoicePageProps {
 
 export function InvoicePage({ notify, prefillReceipt, clearPrefillReceipt }: InvoicePageProps) {
   const [invoices, setInvoices] = useState<any[]>([]);
+  const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [readyReceipts, setReadyReceipts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
@@ -128,6 +129,22 @@ export function InvoicePage({ notify, prefillReceipt, clearPrefillReceipt }: Inv
         </button>
       </div>
 
+      <div className="flex-row">
+        {['ALL', 'DRAFT', 'VERIFIED', 'POSTED_TO_ORACLE_AP', 'PAID'].map((st) => {
+          const count = st === 'ALL' ? invoices.length : invoices.filter((i) => i.status === st).length;
+          return (
+            <button
+              key={st}
+              type="button"
+              className={`btn btn-sm ${statusFilter === st ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={() => setStatusFilter(st)}
+            >
+              {st === 'DRAFT' ? 'DRAFT / VARIANCE' : st} ({count})
+            </button>
+          );
+        })}
+      </div>
+
       {loading ? (
         <div className="card"><div className="card-body">Memuat daftar invoice...</div></div>
       ) : (
@@ -145,7 +162,7 @@ export function InvoicePage({ notify, prefillReceipt, clearPrefillReceipt }: Inv
                 </tr>
               </thead>
               <tbody>
-                {invoices.map((inv) => (
+                {invoices.filter((inv) => statusFilter === 'ALL' || inv.status === statusFilter).map((inv) => (
                   <tr key={inv.id}>
                     <td>
                       <div className="mono" style={{ fontWeight: 800, color: 'var(--brand-900)' }}>{inv.invoice_number}</div>
