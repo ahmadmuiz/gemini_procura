@@ -84,12 +84,20 @@ Password default seeder (`SEED_DEFAULT_PASSWORD`): `BumnProc#2026!`
 
 | Peran (Role) | Email | Kewenangan Utama |
 | :--- | :--- | :--- |
-| `admin` | `admin@bumn-eproc.id` | Akses penuh sistem, master data, & audit keamanan |
-| `requester` | `requester@bumn-eproc.id` | Pengajuan RFQ & FPBJ unit bisnis |
+| `admin` | `admin@bumn-eproc.id` | Akses penuh sistem, master data, & audit keamanan (DoA Rp 25M) |
+| `requester` | `requester@bumn-eproc.id` | Pengajuan RFQ & FPBJ Divisi TI & Digital |
+| `requester` | `requester.ops@bumn-eproc.id` | Pengajuan RFQ & FPBJ Divisi Umum, K3 & Logistik |
 | `procurement` | `procurement@bumn-eproc.id` | Evaluasi HPS/RFQ, penawaran vendor, penerbitan PO & Kontrak |
-| `approver` | `approver@bumn-eproc.id` | Persetujuan FPBJ (DoA Rp 5 Miliar) -> Generate Oracle PR |
+| `approver` | `approver@bumn-eproc.id` | VP Approver — Persetujuan FPBJ (DoA Rp 5 Miliar) -> Generate Oracle PR |
+| `approver` | `direktur@bumn-eproc.id` | Direktur Keuangan — Persetujuan FPBJ (DoA Rp 25 Miliar) |
 | `warehouse` | `warehouse@bumn-eproc.id` | Receiving (GRN/BAPP) & Check Terima Barang / PPHP (BAST) |
 | `finance` | `finance@bumn-eproc.id` | Invoice 3-Way Matching, Posting Oracle AP, & Pembayaran |
+| `auditor` | `spi@bumn-eproc.id` | Satuan Pengawasan Intern (SPI) — Audit GCG & SHA-256 Audit Trail |
+
+### Dataset Sampling Demo (`ProcurementSeeder`)
+- **100 Master Katalog Item**: 60 Master Barang (`GOODS`) + 40 Master Jasa (`SERVICE`) lintas 15+ kategori dan beragam satuan (`Unit`, `Set`, `Paket`, `Box`, `Lot`, `Bulan`, `Tahun`, `Lisensi`, `Orang-Hari`, `Kunjungan`, `m2`, `Pax`).
+- **14 Akun COA** (CAPEX & OPEX dengan *Oracle GL Charge Account Combination*), **14 Akun Kegiatan / RKAP 2026** (Total Pagu Rp 34,7 Miliar), dan **16 Vendor DPT**.
+- **23 Skenario Transaksi Lengkap**: RFQ (`PUBLISHED`, `EVALUATION` termasuk penawaran `> HPS`, `AWARDED`, `CONVERTED_TO_FPBJ`), FPBJ (`SUBMITTED`, `REJECTED`, `PR_CREATED`), Oracle PR (`ORACLE_APPROVED`, `PO_CREATED`), PO & Kontrak (`ISSUED`, `PARTIALLY_RECEIVED`, `FULLY_RECEIVED`, `CLOSED`), Receiving Parsial/Penuh/Partially Accepted/Rejected/Pending QC (Barang `GRN` & Jasa `BAPP/SES`), serta Invoice (`VARIANCE_DETECTED`, `VERIFIED`, `POSTED_TO_ORACLE_AP`, `PAID`).
 
 ---
 
