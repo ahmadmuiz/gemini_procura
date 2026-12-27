@@ -1,0 +1,19 @@
+# Dependencies
+/backend/vendor/
+/frontend/node_modules/
+/frontend/dist/
+
+# Environment & Secrets (ISO 27001 / OWASP A02)
+.env
+.env.*
+!/backend/.env.example
+
+# SQLite runtime journal files
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+
+# Logs & OS artifacts
+/backend/storage/logs/*.log
+.DS_Store
+Thumbs.db
